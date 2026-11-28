@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>WTR</title>
+</head>
+<body style="margin:0; padding:0; background:#0f1419; color:#ffffff; font-family:Segoe UI, sans-serif; display:flex; justify-content:center;">
+
+<div style="width:100%; max-width:600px; min-height:100vh; background:#0f1419; border-left:1px solid #2f3336; border-right:1px solid #2f3336; display:flex; flex-direction:column;">
+
+  <div id="authScreen" style="padding:30px 20px; display:flex; flex-direction:column; gap:14px; margin-top:40px;">
+    <div style="font-size:32px; font-weight:900; color:#38bdf8; text-align:center;">💧 WTR</div>
+    <div style="text-align:center; color:#94a3b8; font-size:14px;">Вход и регистрация</div>
+
+    <div style="display:flex; gap:10px;">
+      <button id="modeLogin" onclick="setAuthMode('login')" style="flex:1; padding:12px; border:none; border-radius:12px; font-weight:bold; cursor:pointer; background:#38bdf8; color:#0f1419;">Войти</button>
+      <button id="modeReg" onclick="setAuthMode('reg')" style="flex:1; padding:12px; border:none; border-radius:12px; font-weight:bold; cursor:pointer; background:#1e293b; color:#ffffff;">Создать аккаунт</button>
+    </div>
+
+    <input id="loginNick" type="text" placeholder="Придумай username (изменить потом нельзя!)" style="width:100%; box-sizing:border-box; background:#16181c; border:1px solid #2f3336; border-radius:12px; color:#ffffff; padding:12px; font-size:15px; outline:none;">
+    <input id="loginPass" type="password" placeholder="Введи пароль (только латиница и цифры)" onkeydown="if(event.key==='Enter') handleAuth()" style="width:100%; box-sizing:border-box; background:#16181c; border:1px solid #2f3336; border-radius:12px; color:#ffffff; padding:12px; font-size:15px; outline:none;">
+    <div id="authError" style="color:#f87171; font-size:13px; display:none;"></div>
+    
+    <button id="authActionBtn" onclick="handleAuth()" style="background:#38bdf8; color:#0f1419; border:none; padding:14px; border-radius:14px; font-weight:bold; font-size:16px; cursor:pointer;">Войти</button>
+  </div>
+
+  <div id="mainApp" style="display:none; flex-direction:column; min-height:100vh;">
+
+    <div style="padding:15px 20px; border-bottom:1px solid #2f3336; display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:24px; font-weight:900; color:#38bdf8;">💧 WTR</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="uNick" style="font-size:14px; color:#38bdf8; font-weight:bold;"></div>
+        <button onclick="logout()" style="background:#1e293b; border:none; color:#94a3b8; padding:6px 12px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:bold;">Выйти</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; padding:12px; background:#16181c; border-bottom:1px solid #2f3336;">
+      <button id="btnFeed" onclick="openTab('feed')" style="flex:1; padding:12px; border:none; border-radius:12px; font-weight:bold; cursor:pointer; background:#38bdf8; color:#0f1419;">Лента</button>
+      <button id="btnChat" onclick="openTab('chat')" style="flex:1; padding:12px; border:none; border-radius:12px; font-weight:bold; cursor:pointer; background:#1e293b; color:#ffffff;">Чаты</button>
+    </div>
+
+    <div id="screenFeed" style="display:block; padding:15px;">
+      <div style="margin-bottom:15px; padding-bottom:15px; border-bottom:1px solid #2f3336;">
+        <textarea id="postText" rows="2" placeholder="Добавь пост" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); publishPost();}" style="width:100%; box-sizing:border-box; background:#16181c; border:1px solid #2f3336; border-radius:12px; color:#ffffff; padding:12px; font-size:14px; outline:none; resize:none;"></textarea>
+        <div style="text-align:right; margin-top:8px;">
+          <button onclick="publishPost()" style="background:#38bdf8; color:#0f1419; border:none; padding:10px 20px; border-radius:20px; font-weight:bold; cursor:pointer;">Опубликовать</button>
+        </div>
+      </div>
+      <div id="postsArea"></div>
+    </div>
+
+    <div id="userProfileScreen" style="display:none; padding:15px;">
+      <button onclick="closeUserProfile()" style="background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:6px 12px; border-radius:10px; cursor:pointer; font-weight:bold; margin-bottom:15px;">← Назад</button>
+      <div style="background:#16181c; border:1px solid #2f3336; border-radius:16px; padding:20px; text-align:center; margin-bottom:15px;">
+        <div id="profEmoji" style="width:70px; height:70px; border-radius:50%; background:#1e293b; border:2px solid #38bdf8; display:flex; align-items:center; justify-content:center; font-size:36px; margin:0 auto 12px auto;">🧪</div>
+        <div id="profDisplayName" style="font-size:20px; font-weight:bold;">Имя</div>
+        <div id="profHandle" style="font-size:14px; color:#38bdf8; margin-bottom:10px;">@username</div>
+        <div id="profStats" style="font-size:13px; color:#94a3b8; margin-bottom:16px;">Подписчики: <b>0</b> • Подписки: <b>0</b></div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button id="subBtn" onclick="toggleSub()" style="background:#38bdf8; color:#0f1419; border:none; padding:10px 20px; border-radius:20px; font-weight:bold; cursor:pointer;">Подписаться</button>
+          <button id="msgUserBtn" onclick="startChatWithViewedUser()" style="background:#1e293b; color:#ffffff; border:1px solid #38bdf8; padding:10px 20px; border-radius:20px; font-weight:bold; cursor:pointer;">💬 Написать сообщение</button>
+        </div>
+      </div>
+      <div style="font-size:13px; color:#94a3b8; font-weight:bold; margin-bottom:10px;">ПОСТЫ ПОЛЬЗОВАТЕЛЯ:</div>
+      <div id="profPostsArea"></div>
+    </div>
+    <div id="screenChat" style="display:none; padding:15px;">
+      <div id="chatListScreen" style="display:block;">
+        <div style="background:#1e293b; border:1px solid #38bdf8; border-radius:16px; padding:15px; margin-bottom:15px;">
+          <div onclick="toggleEditProfile()" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:15px;">
+              <div id="myAvatar" style="width:52px; height:52px; border-radius:50%; background:#38bdf8; color:#0f1419; display:flex; align-items:center; justify-content:center; font-size:26px;">💧</div>
+              <div>
+                <div id="myDisplayName" style="font-size:18px; font-weight:bold;">water 1601</div>
+                <div id="myHandle" style="font-size:13px; color:#38bdf8;">@water1601</div>
+                <div id="liveStatus" style="font-size:12px; color:#4ade80; margin-top:2px;">🟢 В сети</div>
+                <div id="myStats" style="font-size:12px; color:#94a3b8; margin-top:4px;">Подписчики: 0 • Подписки: 0</div>
+              </div>
+            </div>
+            <div style="font-size:12px; color:#38bdf8; font-weight:bold;">⚙️ Настроить</div>
+          </div>
+
+          <div id="editProfileBox" style="display:none; margin-top:15px; padding-top:15px; border-top:1px solid #334155; flex-direction:column; gap:10px;">
+            <div style="font-size:13px; color:#94a3b8;">Выбери эмодзи для аватарки:</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button onclick="pickEmoji('💧')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">💧</button>
+              <button onclick="pickEmoji('🌊')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">🌊</button>
+              <button onclick="pickEmoji('🐱')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">🐱</button>
+              <button onclick="pickEmoji('🔥')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">🔥</button>
+              <button onclick="pickEmoji('⭐')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">⭐</button>
+              <button onclick="pickEmoji('🎧')" style="font-size:20px; background:#0f1419; border:1px solid #334155; border-radius:8px; padding:6px 10px; cursor:pointer;">🎧</button>
+            </div>
+            <div style="font-size:12px; color:#94a3b8;">Твой ник (отображаемое имя — можно менять):</div>
+            <input id="editNameInp" type="text" placeholder="Введи новый ник" style="width:100%; box-sizing:border-box; background:#0f1419; border:1px solid #334155; border-radius:10px; color:#fff; padding:10px; font-size:14px;">
+            <div style="font-size:12px; color:#94a3b8;">Username (заблокирован навсегда):</div>
+            <input id="editHandleInp" type="text" readonly onclick="alert('Не-а, username менять нельзя. Ты его выбирал(а) при входе, изменить его больше никогда в жизни нельзя!')" style="width:100%; box-sizing:border-box; background:#0b0f14; border:1px solid #1e293b; border-radius:10px; color:#64748b; padding:10px; font-size:14px; cursor:not-allowed;">
+            <div style="font-size:12px; color:#94a3b8;">Почта (1 почта = 1 аккаунт):</div>
+            <input id="editEmailInp" type="email" placeholder="Введи почту (например, voda@mail.ru)" style="width:100%; box-sizing:border-box; background:#0f1419; border:1px solid #334155; border-radius:10px; color:#fff; padding:10px; font-size:14px;">
+            <div id="profError" style="color:#f87171; font-size:12px; display:none;"></div>
+            <button onclick="saveProfileSettings()" style="background:#38bdf8; color:#0f1419; border:none; padding:10px; border-radius:10px; font-weight:bold; cursor:pointer;">Сохранить настройки</button>
+          </div>
+        </div>
+
+        <div id="chatsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+
+      <div id="savedChatRoom" style="display:none;">
+        <div style="display:flex; align-items:center; gap:12px; padding-bottom:10px; border-bottom:1px solid #2f3336; margin-bottom:12px;">
+          <button onclick="closeSavedChat()" style="background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:6px 12px; border-radius:10px; cursor:pointer; font-weight:bold;">← Назад</button>
+          <div id="activeRoomTitle" style="font-weight:bold; font-size:16px;">⭐ Избранное</div>
+        </div>
+        <div id="msgsArea" style="display:flex; flex-direction:column; gap:10px; min-height:280px; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input id="msgInput" type="text" placeholder="Написать сообщение..." onkeydown="if(event.key==='Enter') sendChatMsg()" style="flex:1; background:#16181c; border:1px solid #2f3336; border-radius:20px; color:#ffffff; padding:12px 15px; outline:none;">
+          <button onclick="sendChatMsg()" style="background:#38bdf8; color:#0f1419; border:none; padding:10px 20px; border-radius:20px; font-weight:bold; cursor:pointer;">Отправить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  let authMode = 'login';
+  let currentUser = '';
+  let activeChatPartner = 'saved';
+  let viewedUser = '';
+
+  const defaultProfiles = {
+    'test': { name: 'Тестовый Аккаунт', handle: '@test', emoji: '🧪', email: 'test@wtr.app' },
+    'water 1601': { name: 'water 1601', handle: '@water1601', emoji: '💧', email: '' }
+  };
+
+  function initData() {
+    const users = JSON.parse(localStorage.getItem('wtr_users') || '{}');
+    if (!users['test']) {
+      users['test'] = 'test123';
+      localStorage.setItem('wtr_users', JSON.stringify(users));
+    }
+    if (!localStorage.getItem('wtr_posts')) {
+      const initialPosts = [
+        {
+          id: 1,
+          author: 'water 1601',
+          text: 'Добро пожаловать в WTR! Теперь лайки, подписки и чаты работают для каждого аккаунта отдельно! 💧',
+          likedBy: ['water 1601'],
+          comments: [
+            { author: 'test', text: 'Привет! Нажми на мой ник, посмотри мои посты и напиши мне в личку!' }
+          ]
+        },
+        {
+          id: 2,
+          author: 'test',
+          text: 'Это мой тестовый пост! Заходи ко мне в профиль, чтобы проверить ленту автора 🧪',
+          likedBy: [],
+          comments: []
+        }
+      ];
+      localStorage.setItem('wtr_posts', JSON.stringify(initialPosts));
+    }
+  }
+  initData();
+
+  function getProfile(nick) {
+    const profs = JSON.parse(localStorage.getItem('wtr_profiles') || '{}');
+    if (profs[nick]) return profs[nick];
+    if (defaultProfiles[nick]) return defaultProfiles[nick];
+    return { name: nick, handle: '@' + nick.replace(/\s+/g, '').toLowerCase(), emoji: '💧', email: '' };
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('authError').style.display = 'none';
+    const bLog = document.getElementById('modeLogin');
+    const bReg = document.getElementById('modeReg');
+    if (mode === 'login') {
+      bLog.style.background = '#38bdf8'; bLog.style.color = '#0f1419';
+      bReg.style.background = '#1e293b'; bReg.style.color = '#ffffff';
+      document.getElementById('authActionBtn').innerText = 'Войти';
+    } else {
+      bReg.style.background = '#38bdf8'; bReg.style.color = '#0f1419';
+      bLog.style.background = '#1e293b'; bLog.style.color = '#ffffff';
+      document.getElementById('authActionBtn').innerText = 'Создать аккаунт';
+    }
+  }
+
+  function showErr(text) {
+    const err = document.getElementById('authError');
+    err.innerText = text;
+    err.style.display = 'block';
+  }
+
+  function handleAuth() {
+    initData();
+    const nick = document.getElementById('loginNick').value.trim();
+    const pass = document.getElementById('loginPass').value.trim();
+    document.getElementById('authError').style.display = 'none';
+    if (!nick || !pass) { showErr('Заполни оба поля!'); return; }
+    const users = JSON.parse(localStorage.getItem('wtr_users') || '{}');
+    if (authMode === 'reg') {
+      if (users[nick]) { showErr('Username уже занят! Нажми «Войти».'); return; }
+      if (/[^a-zA-Z0-9]/.test(pass)) { showErr('Только латинские буквы и цифры!'); return; }
+      if (!/[a-zA-Z]/.test(pass) || !/\d/.test(pass)) { showErr('Нужна хотя бы 1 буква и 1 цифра!'); return; }
+      if (/(.)\1\1/.test(pass)) { showErr('Нельзя 3 одинаковых символа подряд!'); return; }
+      users[nick] = pass;
+      localStorage.setItem('wtr_users', JSON.stringify(users));
+      enterApp(nick);
+    } else {
+      if (!users[nick]) { showErr('Аккаунт не найден! Нажми «Создать аккаунт».'); return; }
+      if (users[nick] !== pass) { showErr('Неверный пароль!'); return; }
+      enterApp(nick);
+    }
+  }
+
+  function enterApp(nick) {
+    currentUser = nick;
+    const p = getProfile(nick);
+    const fixedHandle = '@' + nick.replace(/\s+/g, '').toLowerCase();
+    document.querySelectorAll('.uNick').forEach(el => el.innerText = p.name);
+    document.getElementById('myAvatar').innerText = p.emoji;
+    document.getElementById('myDisplayName').innerText = p.name;
+    document.getElementById('myHandle').innerText = fixedHandle + (p.email ? ' • 📧' : '');
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('mainApp').style.display = 'flex';
+    document.getElementById('loginPass').value = '';
+    renderPosts();
+    renderChatsList();
+  }
+
+  function logout() {
+    document.getElementById('mainApp').style.display = 'none';
+    document.getElementById('authScreen').style.display = 'flex';
+  }
+
+  function openTab(tab) {
+    document.getElementById('userProfileScreen').style.display = 'none';
+    const sf = document.getElementById('screenFeed');
+    const sc = document.getElementById('screenChat');
+    const bf = document.getElementById('btnFeed');
+    const bc = document.getElementById('btnChat');
+    if (tab === 'feed') {
+      sf.style.display = 'block'; sc.style.display = 'none';
+      bf.style.background = '#38bdf8'; bf.style.color = '#0f1419';
+      bc.style.background = '#1e293b'; bc.style.color = '#ffffff';
+      renderPosts();
+    } else {
+      sf.style.display = 'none'; sc.style.display = 'block';
+      bc.style.background = '#38bdf8'; bc.style.color = '#0f1419';
+      bf.style.background = '#1e293b'; bf.style.color = '#ffffff';
+      closeSavedChat();
+    }
+  }
+  function toggleEditProfile() {
+    const box = document.getElementById('editProfileBox');
+    const p = getProfile(currentUser);
+    const fixedHandle = '@' + currentUser.replace(/\s+/g, '').toLowerCase();
+    document.getElementById('profError').style.display = 'none';
+    if (box.style.display === 'none' || box.style.display === '') {
+      box.style.display = 'flex';
+      document.getElementById('editNameInp').value = p.name;
+      document.getElementById('editHandleInp').value = fixedHandle;
+      document.getElementById('editEmailInp').value = p.email || '';
+    } else { box.style.display = 'none'; }
+  }
+
+  function pickEmoji(em) { document.getElementById('myAvatar').innerText = em; }
+
+  function saveProfileSettings() {
+    const profs = JSON.parse(localStorage.getItem('wtr_profiles') || '{}');
+    const newName = document.getElementById('editNameInp').value.trim() || currentUser;
+    const fixedHandle = '@' + currentUser.replace(/\s+/g, '').toLowerCase();
+    const newEmail = document.getElementById('editEmailInp').value.trim().toLowerCase();
+    const newEmoji = document.getElementById('myAvatar').innerText;
+    const err = document.getElementById('profError');
+    err.style.display = 'none';
+    if (newEmail) {
+      if (!newEmail.includes('@') || !newEmail.includes('.')) {
+        err.innerText = 'Введи настоящую почту!'; err.style.display = 'block'; return;
+      }
+      for (const u in profs) {
+        if (u !== currentUser && profs[u].email === newEmail) {
+          err.innerText = 'Эта почта уже привязана к другому аккаунту!'; err.style.display = 'block'; return;
+        }
+      }
+      if (newEmail === 'test@wtr.app' && currentUser !== 'test') {
+        err.innerText = 'Эта почта уже занята!'; err.style.display = 'block'; return;
+      }
+    }
+    profs[currentUser] = { name: newName, handle: fixedHandle, emoji: newEmoji, email: newEmail };
+    localStorage.setItem('wtr_profiles', JSON.stringify(profs));
+    document.querySelectorAll('.uNick').forEach(el => el.innerText = newName);
+    document.getElementById('myDisplayName').innerText = newName;
+    document.getElementById('myHandle').innerText = fixedHandle + (newEmail ? ' • 📧' : '');
+    document.getElementById('editProfileBox').style.display = 'none';
+    renderPosts();
+  }
+
+  function buildPostHTML(post) {
+    const p = getProfile(post.author);
+    const isLiked = post.likedBy.includes(currentUser);
+    const commentsHTML = post.comments.map(c => {
+      const cp = getProfile(c.author);
+      return `<div style="font-size:13px; background:#1e293b; padding:8px 10px; border-radius:8px; margin-top:6px; border-left:2px solid #38bdf8;">
+        <div><b onclick="openUserProfile('${c.author}')" style="color:#38bdf8; cursor:pointer;">${cp.emoji} ${cp.name}:</b> ${c.text}</div>
+        <button onclick="replyToComment(${post.id}, '${cp.name}')" style="background:none; border:none; color:#38bdf8; cursor:pointer; font-size:11px; margin-top:4px; padding:0;">↩️ Ответить</button>
+      </div>`;
+    }).join('');
+
+    return `<div style="background:#16181c; padding:15px; border-radius:15px; margin-bottom:12px; border:1px solid #2f3336;">
+      <div onclick="openUserProfile('${post.author}')" style="font-weight:bold; color:#38bdf8; margin-bottom:6px; cursor:pointer; display:inline-block;">${p.emoji} ${p.name}</div>
+      <div style="margin-bottom:10px;">${post.text}</div>
+      <div>
+        <button onclick="toggleLike(${post.id})" style="background:none; border:none; color:${isLiked ? '#f91880' : '#94a3b8'}; cursor:pointer; font-size:13px; margin-right:15px;">❤️ <span>${post.likedBy.length}</span></button>
+        <button onclick="toggleCBox(${post.id})" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:13px;">💬 Ответить</button>
+      </div>
+      <div id="cbox_${post.id}" style="display:none; gap:6px; margin-top:8px;">
+        <input id="cinp_${post.id}" type="text" placeholder="Написать ответ..." onkeydown="if(event.key==='Enter') sendComment(${post.id})" style="flex:1; background:#0f1419; border:1px solid #2f3336; border-radius:8px; color:#ffffff; padding:8px; outline:none;">
+        <button onclick="sendComment(${post.id})" style="background:#38bdf8; color:#0f1419; border:none; border-radius:10px; padding:8px 14px; font-weight:bold; cursor:pointer;">Отправить</button>
+      </div>
+      <div>${commentsHTML}</div>
+    </div>`;
+  }
+
+  function renderPosts() {
+    const posts = JSON.parse(localStorage.getItem('wtr_posts') || '[]');
+    document.getElementById('postsArea').innerHTML = posts.map(buildPostHTML).join('');
+    if (viewedUser && document.getElementById('userProfileScreen').style.display === 'block') {
+      const uPosts = posts.filter(p => p.author === viewedUser);
+      document.getElementById('profPostsArea').innerHTML = uPosts.length ? uPosts.map(buildPostHTML).join('') : '<div style="color:#94a3b8; font-size:13px;">У пользователя пока нет постов</div>';
+    }
+  }
+
+  function publishPost() {
+    const t = document.getElementById('postText');
+    const val = t.value.trim();
+    if (!val) return;
+    const posts = JSON.parse(localStorage.getItem('wtr_posts') || '[]');
+    posts.unshift({ id: Date.now(), author: currentUser, text: val, likedBy: [], comments: [] });
+    localStorage.setItem('wtr_posts', JSON.stringify(posts));
+    t.value = '';
+    renderPosts();
+  }
+
+  function toggleLike(postId) {
+    const posts = JSON.parse(localStorage.getItem('wtr_posts') || '[]');
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const idx = post.likedBy.indexOf(currentUser);
+    if (idx === -1) post.likedBy.push(currentUser);
+    else post.likedBy.splice(idx, 1);
+    localStorage.setItem('wtr_posts', JSON.stringify(posts));
+    renderPosts();
+  }
+
+  function toggleCBox(postId) {
+    const box = document.getElementById('cbox_' + postId);
+    if (!box) return;
+    box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+    if (box.style.display === 'flex') document.getElementById('cinp_' + postId).focus();
+  }
+
+  function sendComment(postId) {
+    const inp = document.getElementById('cinp_' + postId);
+    const val = inp.value.trim();
+    if (!val) return;
+    const posts = JSON.parse(localStorage.getItem('wtr_posts') || '[]');
+    const post = posts.find(p => p.id === postId);
+    if (post) {
+      post.comments.push({ author: currentUser, text: val });
+      localStorage.setItem('wtr_posts', JSON.stringify(posts));
+      renderPosts();
+    }
+  }
+
+  function replyToComment(postId, authorName) {
+    const box = document.getElementById('cbox_' + postId);
+    const inp = document.getElementById('cinp_' + postId);
+    if (box && inp) {
+      box.style.display = 'flex';
+      inp.value = '↪ ' + authorName + ': ';
+      inp.focus();
+    }
+  }
+  function getSubsData() {
+    return JSON.parse(localStorage.getItem('wtr_subs') || '{}');
+  }
+
+  function updateMyStats() {
+    const subs = getSubsData();
+    let followers = 0;
+    let following = (subs[currentUser] || []).length;
+    for (const u in subs) {
+      if ((subs[u] || []).includes(currentUser)) followers++;
+    }
+    const el = document.getElementById('myStats');
+    if (el) el.innerText = `Подписчики: ${followers} • Подписки: ${following}`;
+  }
+
+  function openUserProfile(nick) {
+    viewedUser = nick;
+    const p = getProfile(nick);
+    document.getElementById('screenFeed').style.display = 'none';
+    document.getElementById('screenChat').style.display = 'none';
+    document.getElementById('userProfileScreen').style.display = 'block';
+    document.getElementById('profEmoji').innerText = p.emoji;
+    document.getElementById('profDisplayName').innerText = p.name;
+    document.getElementById('profHandle').innerText = '@' + nick.replace(/\s+/g, '').toLowerCase();
+
+    const subs = getSubsData();
+    let followers = 0;
+    let following = (subs[nick] || []).length;
+    for (const u in subs) {
+      if ((subs[u] || []).includes(nick)) followers++;
+    }
+    document.getElementById('profStats').innerHTML = `Подписчики: <b>${followers}</b> • Подписки: <b>${following}</b>`;
+
+    const isMe = (nick === currentUser);
+    const subBtn = document.getElementById('subBtn');
+    const msgBtn = document.getElementById('msgUserBtn');
+
+    if (isMe) {
+      subBtn.style.display = 'none';
+      msgBtn.style.display = 'none';
+    } else {
+      subBtn.style.display = 'inline-block';
+      msgBtn.style.display = 'inline-block';
+      const amSubbed = (subs[currentUser] || []).includes(nick);
+      subBtn.innerText = amSubbed ? '✓ Вы подписаны' : 'Подписаться';
+      subBtn.style.background = amSubbed ? '#4ade80' : '#38bdf8';
+    }
+    renderPosts();
+  }
+
+  function closeUserProfile() { viewedUser = ''; openTab('feed'); }
+
+  function toggleSub() {
+    if (!viewedUser || viewedUser === currentUser) return;
+    const subs = getSubsData();
+    if (!subs[currentUser]) subs[currentUser] = [];
+    const idx = subs[currentUser].indexOf(viewedUser);
+    if (idx === -1) subs[currentUser].push(viewedUser);
+    else subs[currentUser].splice(idx, 1);
+    localStorage.setItem('wtr_subs', JSON.stringify(subs));
+    updateMyStats();
+    openUserProfile(viewedUser);
+  }
+
+  function getRoomKey(u1, u2) {
+    if (u2 === 'saved') return 'saved_' + u1;
+    return 'dm_' + [u1, u2].sort().join('__');
+  }
+
+  function renderChatsList() {
+    updateMyStats();
+    const allChats = JSON.parse(localStorage.getItem('wtr_chats') || '{}');
+    const container = document.getElementById('chatsContainer');
+    const savedKey = getRoomKey(currentUser, 'saved');
+    const savedMsgs = allChats[savedKey] || [];
+    const lastSaved = savedMsgs.length ? savedMsgs[savedMsgs.length - 1].text : 'Пока нет сообщений';
+
+    let html = `<div onclick="openChatRoom('saved')" style="background:#16181c; border:1px solid #2f3336; border-radius:14px; padding:14px; display:flex; align-items:center; gap:12px; cursor:pointer;">
+      <div style="width:45px; height:45px; border-radius:50%; background:#f59e0b; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">⭐</div>
+      <div style="overflow:hidden;">
+        <div style="font-weight:bold; font-size:16px;">Избранное</div>
+        <div style="font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${lastSaved}</div>
+      </div>
+    </div>`;
+
+    for (const key in allChats) {
+      if (key.startsWith('dm_')) {
+        const parts = key.replace('dm_', '').split('__');
+        if (parts.includes(currentUser)) {
+          const partner = parts === currentUser ? parts : parts;
+          const pp = getProfile(partner);
+          const msgs = allChats[key];
+          const lastTxt = msgs.length ? ((msgs[msgs.length - 1].from === currentUser ? 'Вы: ' : '') + msgs[msgs.length - 1].text) : 'Начать переписку';
+          html += `<div onclick="openChatRoom('${partner}')" style="background:#16181c; border:1px solid #2f3336; border-radius:14px; padding:14px; display:flex; align-items:center; gap:12px; cursor:pointer;">
+            <div style="width:45px; height:45px; border-radius:50%; background:#0284c7; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">${pp.emoji}</div>
+            <div style="overflow:hidden;">
+              <div style="font-weight:bold; font-size:16px;">${pp.name}</div>
+              <div style="font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${lastTxt}</div>
+            </div>
+          </div>`;
+        }
+      }
+    }
+    container.innerHTML = html;
+  }
+
+  function startChatWithViewedUser() {
+    const partner = viewedUser;
+    if (!partner) return;
+    const allChats = JSON.parse(localStorage.getItem('wtr_chats') || '{}');
+    const key = getRoomKey(currentUser, partner);
+    if (!allChats[key]) {
+      allChats[key] = [];
+      localStorage.setItem('wtr_chats', JSON.stringify(allChats));
+    }
+    document.getElementById('userProfileScreen').style.display = 'none';
+    document.getElementById('screenFeed').style.display = 'none';
+    document.getElementById('screenChat').style.display = 'block';
+    document.getElementById('btnChat').style.background = '#38bdf8';
+    document.getElementById('btnChat').style.color = '#0f1419';
+    document.getElementById('btnFeed').style.background = '#1e293b';
+    document.getElementById('btnFeed').style.color = '#ffffff';
+    openChatRoom(partner);
+  }
+
+  function openChatRoom(partner) {
+    activeChatPartner = partner;
+    document.getElementById('chatListScreen').style.display = 'none';
+    document.getElementById('savedChatRoom').style.display = 'block';
+    if (partner === 'saved') {
+      document.getElementById('activeRoomTitle').innerText = '⭐ Избранное';
+    } else {
+      const pp = getProfile(partner);
+      document.getElementById('activeRoomTitle').innerText = pp.emoji + ' ' + pp.name;
+    }
+    renderRoomMessages();
+    setTimeout(() => document.getElementById('msgInput').focus(), 50);
+  }
+
+  function closeSavedChat() {
+    document.getElementById('savedChatRoom').style.display = 'none';
+    document.getElementById('chatListScreen').style.display = 'block';
+    renderChatsList();
+  }
+
+  function renderRoomMessages() {
+    const allChats = JSON.parse(localStorage.getItem('wtr_chats') || '{}');
+    const key = getRoomKey(currentUser, activeChatPartner);
+    const msgs = allChats[key] || [];
+    const area = document.getElementById('msgsArea');
+    area.innerHTML = msgs.map(m => {
+      const isMine = m.from === currentUser;
+      return `<div style="background:${isMine ? '#0284c7' : '#1e293b'}; padding:10px 14px; border-radius:15px; max-width:80%; align-self:${isMine ? 'flex-end' : 'flex-start'}; word-break:break-word;">${m.text}</div>`;
+    }).join('');
+  }
+
+  function sendChatMsg() {
+    const inp = document.getElementById('msgInput');
+    const val = inp.value.trim();
+    if (!val) return;
+    const allChats = JSON.parse(localStorage.getItem('wtr_chats') || '{}');
+    const key = getRoomKey(currentUser, activeChatPartner);
+    if (!allChats[key]) allChats[key] = [];
+    allChats[key].push({ from: currentUser, text: val });
+    localStorage.setItem('wtr_chats', JSON.stringify(allChats));
+    inp.value = '';
+    renderRoomMessages();
+  }
+
+  document.addEventListener('visibilitychange', function() {
+    const st = document.getElementById('liveStatus');
+    if (!st) return;
+    if (document.hidden) {
+      const now = new Date();
+      st.style.color = '#94a3b8';
+      st.innerText = '⚪ Был(а) в сети в ' + now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    } else { st.style.color = '#4ade80'; st.innerText = '🟢 В сети'; }
+  });
+</script>
+</body>
+</html>
